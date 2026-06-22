@@ -2,6 +2,10 @@
 
 A Claude Code skill that drives one ticket from analysis to a clean draft PR, with a self-correcting review loop in the middle.
 
+> **Status: experimental.** The loop version of this skill has not yet run a real ticket end-to-end. Treat it as a design you adapt, not a drop-in tool.
+>
+> **Opinionated by design.** It is built around one person's setup: vault paths, filtered local gates for a memory-constrained machine, Graphite stacks, and a specific monorepo layout. Fork it and adapt; do not expect it to run unchanged. See [Adapt to your setup](#adapt-to-your-setup).
+
 ## Why this exists
 
 Most "agent builds a ticket" flows review the code **once** and stop. If the fix introduces a regression, or the review still has findings, that slips through. `solve-ticket` closes that gap: it plans first, then runs a **build to verify to re-verify loop** that keeps going until the review is genuinely clean **and** the work is actually complete, then ships a draft PR.
