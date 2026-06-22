@@ -123,8 +123,9 @@ Replaces the `mode-autopilot` invoke. Stand up a **small standing team** that pe
 ### 5a.1 Build the execution board (was autopilot's task discipline)
 Before spawning, convert the plan into tasks via `TaskCreate`, each carrying: **owner · files · definition-of-done · test strategy · target Confidence Gate · scope tag (`primary` | `discovered` | `review-finding`) · `blockedBy`**. Announce the board before execution. This board is the source of truth for "is the ticket actually complete" (used by the Step 6b exit invariant).
 
-### 5b. Build each task - TDD first (default)
+### 5b. Build each task - TDD first + automation when automatable (default)
 - **RED** failing test → **GREEN** minimum impl → **REFACTOR** clean, tests green. Skip TDD only for pure config / CSS-only / docs / no testable interface - note the reason; skipping TDD does NOT skip the gate.
+- **Automation (E2E) in the SAME task - not a later phase.** When the task touches a user-facing/automatable flow, add or extend the end-to-end test alongside the unit test; the automation is part of *done*, not a follow-up. Mobile (`apps/expo`) → a Maestro flow in `apps/expo/.maestro/flows/` (e.g. a `create-job.yaml` flow), tagged `# P0`-`P3`. Dashboard (`apps/dashboard`) → a Playwright spec in the web E2E tier (`e2e.yml`, `@P0`-`@P3`). **"Whenever possible"** = skip only when there's genuinely no automatable surface (pure config, internal lib, non-UI logic) - note the skip reason; never author a vacuous flow that passes without asserting the behaviour (a team retro flagged vacuous-pass flows as real debt - quality over presence). **Do NOT run the full Maestro/Playwright suite locally** (a memory-constrained machine / no iOS sim) - author the flow and let CI run it (Maestro daily-Android CI; Playwright via `e2e.yml`). Local stays filtered unit tests only (5e).
 - **Decision fork** (multiple valid approaches): do NOT stop and ask - spawn 3 parallel research agents (A conventional / B alternative / C creative), each returning pros/cons/risks + a **gate forecast**. Pick the option whose forecast clears the most applicable gates (tiebreak: most rows → safest to reverse → closest sibling). **Present all 3 inline with the choice highlighted and LOG the decision** (it goes in the Step 10 "Key Decisions" row). Proceed without approval unless destructive.
 - **Discovered issues**: `TaskCreate` tagged `discovered`, `blocking` (fix now) or `deferred` (log + continue).
 
@@ -134,9 +135,9 @@ A task is `completed` only when it clears its domain gate with **verifiable evid
 | Domain | Gate (clear ≥1 within the row) |
 |---|---|
 | **Bug fix** | Test reproducing the *reported* symptom - fails before, passes after, asserts the report's expected behaviour. Root cause `file:line`. **Untestable** (UI render, native crash, race, timing): repro steps + manual verification log + root cause `file:line`. |
-| **New feature** | ≥1 existing sibling that mirrors the work. **First-of-kind**: external convention (named section/URL) + "no sibling; setting precedent". |
+| **New feature** | ≥1 existing sibling that mirrors the work. **First-of-kind**: external convention (named section/URL) + "no sibling; setting precedent". **+ automation test when the feature is a user-facing/automatable flow** (Maestro for `apps/expo`, Playwright for `apps/dashboard`) - see the automation note below. |
 | **Performance** | Paired before+after numbers + delta. No infra: O() before/after + named hot path `file:line`. Single trace, no baseline ≠ clear. |
-| **UX / UI** | ≥2 sibling components OR a named platform-doc section. First-of-kind: convention + "setting precedent". |
+| **UX / UI** | ≥2 sibling components OR a named platform-doc section. First-of-kind: convention + "setting precedent". **+ automation test when the flow is automatable** (Maestro for `apps/expo`, Playwright for `apps/dashboard`) - see the automation note below. |
 | **DX / tooling** | Real command(s) + output snippet. Destructive: defer to 5d; clear via dry-run output + docs. |
 | **Refactor / arch** | Name the pattern, ≥1 sibling refactor. If chosen between alternatives, state what flips the rejected one. |
 | **Documentation** | Matches source of truth (`file:line`/URL). Examples build if shown. |
@@ -146,6 +147,8 @@ A task is `completed` only when it clears its domain gate with **verifiable evid
 | **Security / tenant isolation** | Every changed query scopes by `orgId` (`file:line`). Auth server-side. Test covers a cross-tenant attempt expecting denial. |
 | **API / contract change** | Old+new shape diffed, deprecation path, consumers grep'd, backwards-compat note in PR. |
 | **Secret / env change** | New/renamed server-side secret name → flag **your secrets manager + @lead** + Pre-release TODOs. (`EXPO_PUBLIC_*` / CI-only / GH built-ins don't count.) |
+
+**Automation (E2E) note** - for a user-facing flow, "done" includes the automation test where one is feasible: **mobile (`apps/expo`)** → add/extend a Maestro flow in `apps/expo/.maestro/flows/` tagged `# P0`-`P3`; **dashboard (`apps/dashboard`)** → add/extend a Playwright spec in the web E2E tier (`e2e.yml`, `@P0`-`@P3`). Authored in the build task (5b), run by CI - never the full suite locally (a memory-constrained machine / no iOS sim). **Whenever possible** = skip only when there's no automatable surface (pure config, internal lib, non-UI) - note the reason; a vacuous flow that asserts nothing is worse than none.
 
 **Exemptions**: typos, mechanical renames, version bumps with no API change, CSS-only, comments/docs without behaviour shift, throwaway scripts, <10-line no-behaviour changes.
 **If no gate clears after one genuine retry**: surface the evidence, mark the task `blocked` with `gate not cleared: <which>` (not `completed`), continue. A blocked **primary** task blocks convergence (Step 6b).
